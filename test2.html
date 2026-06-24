@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>출석체크 애플리케이션</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 800px;
+      margin: 40px auto;
+      background: white;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .date {
+      text-align: center;
+      color: #666;
+      margin-bottom: 24px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .summary {
+      display: flex;
+      justify-content: space-around;
+      margin: 20px 0;
+      padding: 16px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: center;
+    }
+
+    th {
+      background: #f8fafc;
+    }
+
+    .present {
+      color: #16a34a;
+      font-weight: bold;
+    }
+
+    .absent {
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .late {
+      color: #f59e0b;
+      font-weight: bold;
+    }
+
+    .status-btn {
+      margin: 2px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .present-btn {
+      background: #16a34a;
+    }
+
+    .absent-btn {
+      background: #dc2626;
+    }
+
+    .late-btn {
+      background: #f59e0b;
+    }
+
+    .delete-btn {
+      background: #64748b;
+    }
+
+    .reset-btn {
+      width: 100%;
+      margin-top: 20px;
+      background: #111827;
+    }
+
+    @media (max-width: 600px) {
+      .input-area {
+        flex-direction: column;
+      }
+
+      table {
+        font-size: 14px;
+      }
+
+      .status-btn {
+        padding: 6px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>출석체크 애플리케이션</h1>
+    <p class="date" id="today"></p>
+
+    <div class="input-area">
+      <input type="text" id="studentName" placeholder="학생 이름을 입력하세요" />
+      <button onclick="addStudent()">학생 추가</button>
+    </div>
+
+    <div class="summary">
+      <div>전체: <span id="totalCount">0</span></div>
+      <div>출석: <span id="presentCount">0</span></div>
+      <div>지각: <span id="lateCount">0</span></div>
+      <div>결석: <span id="absentCount">0</span></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>번호</th>
+          <th>이름</th>
+          <th>상태</th>
+          <th>관리</th>
+        </tr>
+      </thead>
+      <tbody id="studentTable"></tbody>
+    </table>
+
+    <button class="reset-btn" onclick="resetAttendance()">출석 상태 초기화</button>
+  </div>
+
+  <script>
+    const students = [];
+
+    const todayElement = document.getElementById("today");
+    const studentNameInput = document.getElementById("studentName");
+    const studentTable = document.getElementById("studentTable");
+
+    const totalCount = document.getElementById("totalCount");
+    const presentCount = document.getElementById("presentCount");
+    const lateCount = document.getElementById("lateCount");
+    const absentCount = document.getElementById("absentCount");
+
+    const today = new Date();
+    todayElement.textContent = today.toLocaleDateString("ko-KR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
+    });
+
+    function addStudent() {
+      const name = studentNameInput.value.trim();
+
+      if (name === "") {
+        alert("학생 이름을 입력해주세요.");
+        return;
+      }
+
+      const student = {
+        id: Date.now(),
+        name: name,
+        status: "미체크"
+      };
+
+      students.push(student);
+      studentNameInput.value = "";
+      renderTable();
+    }
+
+    function changeStatus(id, status) {
+      const student = students.find(student => student.id === id);
+
+      if (student) {
+        student.status = status;
+        renderTable();
+      }
+    }
+
+    function deleteStudent(id) {
+      const index = students.findIndex(student => student.id === id);
+
+      if (index !== -1) {
+        students.splice(index, 1);
+        renderTable();
+      }
+    }
+
+    function resetAttendance() {
+      students.forEach(student => {
+        student.status = "미체크";
+      });
+
+      renderTable();
+    }
+
+    function renderTable() {
+      studentTable.innerHTML = "";
+
+      students.forEach((student, index) => {
+        const row = document.createElement("tr");
+
+        let statusClass = "";
+        if (student.status === "출석") statusClass = "present";
+        if (student.status === "결석") statusClass = "absent";
+        if (student.status === "지각") statusClass = "late";
+
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${student.name}</td>
+          <td class="${statusClass}">${student.status}</td>
+          <td>
+            <button class="status-btn present-btn" onclick="changeStatus(${student.id}, '출석')">출석</button>
+            <button class="status-btn late-btn" onclick="changeStatus(${student.id}, '지각')">지각</button>
+            <button class="status-btn absent-btn" onclick="changeStatus(${student.id}, '결석')">결석</button>
+            <button class="status-btn delete-btn" onclick="deleteStudent(${student.id})">삭제</button>
+          </td>
+        `;
+
+        studentTable.appendChild(row);
+      });
+
+      updateSummary();
+    }
+
+    function updateSummary() {
+      totalCount.textContent = students.length;
+      presentCount.textContent = students.filter(student => student.status === "출석").length;
+      lateCount.textContent = students.filter(student => student.status === "지각").length;
+      absentCount.textContent = students.filter(student => student.status === "결석").length;
+    }
+
+    studentNameInput.addEventListener("keyup", function(event) {
+      if (event.key === "Enter") {
+        addStudent();
+      }
+    });
+  </script>
+</body>
+</html>
